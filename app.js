@@ -47,7 +47,7 @@ for(const id of ["shifts","paid"])
 $("mode").addEventListener("change",()=>{if(last)compute(false);});
 $("example").addEventListener("click",()=>{
  $("mode").value="split";
- $("shifts").value="2026-01-31 22:00 06:00 01:00 01:30\n2026-02-02 09:00 17:00 12:00 12:30";
+ $("shifts").value="2026-01-31 22:00 06:00 01:00 01:30\n2026-02-02 09:00 17:00 12:00 12:15 15:00 15:15";
  $("paid").value="2026-01-31 2:00\n2026-02-01 5:15\n2026-02-03 4:00";
  compute(true);
 });

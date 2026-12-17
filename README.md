@@ -6,14 +6,16 @@ You have your own shift notes and someone else's daily totals. This tool puts th
 
 ## Try it in 30 seconds
 
-1. Click **Try a sample**. The sample crosses midnight and has a break after midnight.
+1. Click **Try a sample**. The sample crosses midnight and has a break after midnight, plus a separate day shift with two breaks.
 2. Under **Split at midnight**, February 1 shows **+0:15**, and dates missing from either list are marked separately.
 3. Switch to **Use clock-in date** if that's how the record groups overnight shifts. Share an exported CSV only with people you want to see it.
 
 | Your log | Recorded daily total |
 | --- | --- |
 | `2026-01-31 22:00 06:00 01:00 01:30` | `2026-02-01 5:15` |
-| Date, start, end, optionally break start and end | Date, hours in H:MM or decimal hours |
+| Date, start, end, followed by a start/end pair for each unpaid break | Date, hours in H:MM or decimal hours |
+
+For example, `2026-02-02 09:00 17:00 12:00 12:15 15:00 15:15` has 30 minutes of unpaid breaks and totals 7:30 worked. Breaks cannot overlap or extend outside the shift. An entered date covered entirely by a break counts as zero in Split at midnight mode; a date you never entered is still missing.
 
 The app runs entirely in the browser after the page loads. It doesn't send entries, store them, or measure usage. Refreshing clears the form. The tool uses civil clock minutes, so don't use it to compute actual elapsed time across daylight-saving or timezone changes.
 

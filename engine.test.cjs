@@ -37,3 +37,27 @@ test("numeric decimal hours rounded to nearest minute, duplicates blocked",()=>{
  a.throws(()=>readPaid("2026-02-02 7:00\n2026-02-02 7.33"),/twice/);
  a.throws(()=>readPaid("2026-02-02 00:60"),/hours/);
 });
+
+test("multiple break pairs can arrive out of order across midnight",()=>{
+ const shifts=readShifts("2026-12-31 21:00 06:00 04:30 04:45 23:45 00:15 22:00 22:15");
+ a.equal(shifts[0].breakMinutes,60);
+ a.deepEqual(reconcile(shifts,new Map(),"split").rows.map(r=>[r.date,r.worked]),[
+   ["2026-12-31",150],["2027-01-01",330]
+ ]);
+ a.deepEqual(reconcile(shifts,new Map(),"start").rows.map(r=>r.worked),[480]);
+});
+test("adjacent break pairs work; overlapping or incomplete pairs fail",()=>{
+ const input="2026-05-01 08:00 16:00 ";
+ a.equal(readShifts(input+"10:00 10:15 10:15 10:30")[0].breakMinutes,30);
+ for(const breaks of ["10:00","10:00 10:15 10:14 10:20","08:00 12:00 12:00 16:00","10:00 10:00"]){
+  a.throws(()=>readShifts(input+breaks),/Shift line 1/);
+ }
+});
+test("known unpaid midnight slice is zero, not missing worked time",()=>{
+ const shifts=readShifts("2026-01-31 23:00 01:00 23:00 00:00");
+ const paid=readPaid("2026-01-31 0\n2026-02-01 1:00");
+ a.deepEqual(reconcile(shifts,paid,"split").rows.map(r=>[r.worked,r.status]),[[0,"match"],[60,"match"]]);
+ a.deepEqual(reconcile(shifts,paid,"start").rows.map(r=>r.worked),[60,null]);
+ const ending=readShifts("2026-01-31 23:00 00:00");
+ a.deepEqual(reconcile(ending,new Map(),"split").rows.map(r=>r.date),["2026-01-31"]);
+});

@@ -31,20 +31,28 @@ function context(label,number,fn){
 function readShifts(text){
  const result=splitLines(text).map(([line,num])=>context("Shift",num,()=>{
   const args=fields(line);
-  if(args.length!==3&&args.length!==5)throw Error("Enter date, start, end, and optionally break start and break end.");
-  const [d,s,e,bs,be]=args, base=day(d)*DAY, start=time(s), end=time(e);
+  if(args.length<3||(args.length-3)%2!==0)throw Error("Enter date, start, end, then both times for each unpaid break.");
+  const [d,s,e,...breaks]=args, base=day(d)*DAY, start=time(s), end=time(e);
   if(end===start)throw Error("Same start and end is ambiguous. Split full-day shifts into separate entries.");
   const finish=end+(end<start?DAY:0);
-  let segments=[[base+start,base+finish]], breakMinutes=0;
-  if(bs!==undefined){
-   let a=time(bs), b=time(be);
-   if(a<start)a+=DAY;
-   if(b<=a)b+=DAY;
-   if(a<start||b>finish||b<=a)throw Error("Break must start and end within the shift.");
-   breakMinutes=b-a;
-   segments=[[base+start,base+a],[base+b,base+finish]].filter(([l,r])=>r>l);
-   if(!segments.length)throw Error("Break covers the entire shift.");
+  const intervals=[];
+  const inShift=t=>t+(t<start?DAY:0);
+  for(let i=0;i<breaks.length;i+=2){
+   const a=inShift(time(breaks[i])), b=inShift(time(breaks[i+1]));
+   if(b<=a||b>finish)throw Error("Each break must start and end within the shift, with a positive duration.");
+   intervals.push([a,b]);
   }
+  intervals.sort((a,b)=>a[0]-b[0]);
+  let cursor=start, breakMinutes=0;
+  const segments=[];
+  for(const [a,b] of intervals){
+   if(a<cursor)throw Error("Breaks overlap. Check the break times.");
+   if(a>cursor)segments.push([base+cursor,base+a]);
+   breakMinutes+=b-a;
+   cursor=b;
+  }
+  if(cursor<finish)segments.push([base+cursor,base+finish]);
+  if(!segments.length)throw Error("Breaks cover the entire shift.");
   return {date:d,start:base+start,end:base+finish,segments,breakMinutes,num};
  }));
  result.sort((a,b)=>a.start-b.start||a.end-b.end);
@@ -71,6 +79,10 @@ function workedMinutes(shifts,mode){
  const map=new Map();
  const add=(d,len)=>map.set(d,(map.get(d)||0)+len);
  for(const s of shifts){
+   // A shift was logged on these dates even if every minute on one date was unpaid.
+   if(mode==="split"){
+     for(let d=Math.floor(s.start/DAY);d<=Math.floor((s.end-1)/DAY);d++)add(date(d),0);
+   }
    for(const [start,end] of s.segments){
      if(mode==="start"){add(s.date,end-start);continue;}
      for(let a=start;a<end;){
